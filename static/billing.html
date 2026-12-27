@@ -84,7 +84,7 @@
 
         h1 { margin: 0 0 0.35rem; font-size: 1.8rem; line-height: 1.25; letter-spacing: -0.01em; }
         .subtitle { margin: 0 0 1.5rem; color: var(--text-muted); }
-        .subtitle a, .message a, .details a, .request p a { color: var(--accent); }
+        .subtitle a, .message a, .own a, .request p a { color: var(--accent); }
 
         .card {
             background: var(--surface);
@@ -111,6 +111,28 @@
         }
 
         textarea { min-height: 96px; resize: vertical; }
+
+        /* Issue search */
+        .combobox { position: relative; }
+
+        .popup {
+            position: absolute;
+            inset: calc(100% + 4px) 0 auto;
+            z-index: 1;
+            max-height: 17rem;
+            overflow-y: auto;
+            background: var(--surface);
+            border: 1px solid var(--field-border);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        }
+
+        .popup ul { list-style: none; margin: 0; padding: 0; }
+        .popup li { display: flex; gap: 0.6rem; padding: 0.6rem 0.8rem; cursor: pointer; }
+        .popup li:hover, .popup li[aria-selected="true"] { background: var(--accent-soft); }
+        .popup li bdi { min-width: 0; overflow-wrap: anywhere; }
+        .popup .number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .popup .message { padding: 0.7rem 0.8rem; }
 
         button {
             min-height: 44px;
@@ -151,19 +173,18 @@
         .badge.approved { background: var(--info-soft); color: var(--info); }
         .badge.done { background: var(--success-soft); color: var(--success); }
 
-        /* Submitted request */
-        .details { margin: 0 0 1.25rem; }
-
-        .details div {
-            display: grid;
-            grid-template-columns: 8rem 1fr;
-            gap: 1rem;
-            padding: 0.65rem 0;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .details dt { color: var(--text-muted); }
-        .details dd { margin: 0; text-align: left; overflow-wrap: anywhere; white-space: pre-wrap; }
+        /* Requester's own requests */
+        h2 { margin: 3rem 0 0.25rem; font-size: 1.35rem; }
+        .own { width: 100%; border-collapse: collapse; }
+        .own th { padding: 0 0.75rem 0.6rem 0; font-size: 0.88rem; font-weight: 600; text-align: left; color: var(--text-muted); }
+        .own td { padding: 0.8rem 0.75rem 0.8rem 0; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+        .own .numeric { text-align: right; padding-right: 1.5rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .own .date { white-space: nowrap; }
+        .own td p { margin: 0.2rem 0 0; font-size: 0.9rem; color: var(--text-muted); white-space: pre-wrap; text-align: left; }
+        .own .row-actions { padding-right: 0; text-align: right; white-space: nowrap; }
+        .own .link + .link { margin-left: 1rem; }
+        .own tr.editing td { background: var(--accent-soft); }
+        .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
         /* Admin */
         .admin-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
@@ -232,7 +253,15 @@
             .request { grid-template-columns: 1fr; }
             .request .amount { text-align: start; }
             .request .actions { justify-content: flex-start; }
-            .details div { grid-template-columns: 6.5rem 1fr; }
+            .own thead { display: none; }
+            .own, .own tbody { display: block; }
+            .own tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; padding: 0.9rem 0; border-top: 1px solid var(--border); }
+            .own tr:first-child { padding-top: 0; border-top: 0; }
+            .own tr:last-child { padding-bottom: 0; }
+            .own td, .own .numeric, .own .row-actions { padding: 0; border: 0; text-align: left; }
+            .own td:first-child, .own .row-actions { flex: 1 0 100%; }
+            .own td:nth-child(2)::after { content: " pages"; }
+            .own .link { min-height: 40px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -265,7 +294,8 @@
             </div>
         </section>
 
-        <section id="formView" class="narrow" hidden>
+        <section id="formView" hidden>
+            <div class="narrow">
             <h1 id="formTitle" tabindex="-1">Request a payment</h1>
             <p class="subtitle">Enter the work you completed and the amount you are owed.</p>
             <p class="account">Signed in as <bdi id="accountEmail"></bdi>. The admin sees this address with your request.
@@ -275,21 +305,14 @@
                     <label for="name">Your name</label>
                     <input id="name" name="name" dir="auto" maxlength="100" pattern=".*\S.*" title="Enter your name" autocomplete="name" required>
                 </div>
-                <div class="field">
-                    <label for="book">Book you worked on</label>
-                    <select id="book" name="book" required>
-                        <option value="">Choose a book</option>
-                    </select>
-                </div>
-                <div class="field" id="otherBookField" hidden>
-                    <label for="otherBook">Name of the book</label>
-                    <input id="otherBook" name="otherBook" dir="auto" maxlength="200" pattern=".*\S.*" title="Enter the name of the book" disabled required>
-                </div>
-                <div class="field" id="issueListField">
-                    <label for="issueList">GitHub issue</label>
-                    <select id="issueList" name="issueList" required>
-                        <option value="">Loading open issues…</option>
-                    </select>
+                <div class="field combobox" id="issueSearchField">
+                    <label for="issueSearch">GitHub issue</label>
+                    <input id="issueSearch" type="text" dir="auto" placeholder="Loading open issues…" autocomplete="off" spellcheck="false"
+                        role="combobox" aria-expanded="false" aria-controls="issueOptions" aria-autocomplete="list">
+                    <div class="popup" id="issuePopup" hidden>
+                        <ul id="issueOptions" role="listbox" aria-label="Open issues"></ul>
+                        <p class="message" id="issueStatus" role="status"></p>
+                    </div>
                 </div>
                 <div class="field" id="issueNumberField" hidden>
                     <label for="issueNumber">GitHub issue number</label>
@@ -311,16 +334,28 @@
                     <textarea id="description" name="description" dir="auto" maxlength="1000"></textarea>
                 </div>
                 <button class="primary" id="submitButton">Submit request</button>
+                <button class="secondary" id="cancelEditButton" type="button" hidden>Cancel editing</button>
                 <p class="message" id="formMessage" role="status"></p>
             </form>
-        </section>
+            </div>
 
-        <section id="submittedView" class="narrow" hidden>
-            <h1 id="submittedTitle" tabindex="-1">Request submitted</h1>
-            <p class="subtitle">You can see this request only until you leave or reload the page. Take a screenshot if you want a copy.</p>
+            <h2 id="ownTitle" tabindex="-1">Your requests</h2>
+            <p class="subtitle">You can edit or remove a request until it is approved.</p>
             <div class="card">
-                <dl class="details" id="submittedDetails"></dl>
-                <button class="secondary" id="anotherButton" type="button">Create another request</button>
+                <p class="message" id="ownMessage" role="status">Loading requests…</p>
+                <table class="own" id="ownTable" hidden>
+                    <thead>
+                        <tr>
+                            <th scope="col">GitHub issue</th>
+                            <th scope="col" class="numeric">Pages</th>
+                            <th scope="col" class="numeric">Amount</th>
+                            <th scope="col">Submitted</th>
+                            <th scope="col">Status</th>
+                            <th scope="col"><span class="hidden-label">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ownRequests"></tbody>
+                </table>
             </div>
         </section>
 
@@ -361,17 +396,6 @@
 
     <script type="module">
         const CURRENCY = "PKR";
-
-        // Offered in the form. "Another book" covers everything else.
-        const BOOKS = [
-            "Al-Bidaya Wa Nihaya, Volume 1",
-            "Al-Bidaya Wa Nihaya, Volume 2",
-            "Al-Bidaya Wa Nihaya, Volume 3",
-            "Al-Bidaya Wa Nihaya, Volume 4",
-            "Al-Raheeq Ul Makhtoom",
-            "Mukhtasir Seerat Rasool",
-        ];
-        const OTHER_BOOK = "other";
 
         // Each request refers to an issue of this public repository.
         const REPOSITORY = "segullshairbutt/islamopedia-books";
@@ -458,22 +482,6 @@
         // --- Request form ---
 
         $("currency").textContent = CURRENCY;
-        $("book").append(
-            ...BOOKS.map((title) => new Option(title, title)),
-            new Option("Another book…", OTHER_BOOK),
-        );
-
-        function updateOtherBook() {
-            const isOther = $("book").value === OTHER_BOOK;
-            $("otherBookField").hidden = !isOther;
-            $("otherBook").disabled = !isOther;
-            return isOther;
-        }
-
-        $("book").addEventListener("change", () => {
-            if (updateOtherBook()) $("otherBook").focus();
-        });
-
         async function fetchOpenIssues() {
             const issues = [];
             for (let page = 1; ; page++) {
@@ -489,48 +497,208 @@
         }
 
         let issuesRequested = false;
+        let issues = [];
+        let matches = [];
+        let activeIndex = -1;
+        let selectedIssue = null;
 
         async function loadIssues() {
             if (issuesRequested) return;
             issuesRequested = true;
             try {
-                const issues = await fetchOpenIssues();
-                $("issueList").replaceChildren(
-                    new Option(issues.length ? "Choose an open issue" : "There are no open issues", ""),
-                    ...issues.map(({ number, title }) => new Option(`#${number} ${title}`, number)));
+                issues = await fetchOpenIssues();
+                $("issueSearch").placeholder = issues.length ? "Search by number or title" : "There are no open issues";
+                if (!$("issuePopup").hidden) openIssues();
             } catch (error) {
                 // GitHub allows 60 requests per hour and address without a token.
                 console.error(error);
-                $("issueListField").hidden = true;
-                $("issueList").disabled = true;
+                $("issueSearchField").hidden = true;
+                $("issueSearch").disabled = true;
                 $("issueNumberField").hidden = false;
                 $("issueNumber").disabled = false;
+                if (selectedIssue) $("issueNumber").value = selectedIssue.number;
             }
+        }
+
+        // Ignores case and accents, and treats the Arabic and Urdu forms of the
+        // same letter as equal, because keyboards differ.
+        function searchable(text) {
+            return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+                .replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/ه/g, "ہ");
+        }
+
+        function findIssues(query) {
+            const words = searchable(query).replaceAll("#", "").split(/\s+/).filter(Boolean);
+            const found = issues.filter(({ number, title }) => {
+                const text = searchable(`${number} ${title}`);
+                return words.every((word) => text.includes(word));
+            });
+            // "4" should offer issue 4 before issue 14.
+            return found.sort((a, b) => (String(b.number) === words[0]) - (String(a.number) === words[0]));
+        }
+
+        const issueLabel = ({ number, title }) => `#${number} ${title}`.trim();
+
+        function selectIssue(issue) {
+            selectedIssue = issue;
+            if (issue) $("issueSearch").value = issueLabel(issue);
+            $("issueSearch").setCustomValidity(issue ? "" : "Choose an issue from the list.");
+        }
+
+        function openIssues() {
+            // Show everything again when an issue is already chosen.
+            const query = selectedIssue ? "" : $("issueSearch").value;
+            matches = findIssues(query);
+            $("issueOptions").replaceChildren(...matches.map((issue, index) => {
+                const option = el("li", { id: `issue-${index}`, onclick: () => { selectIssue(issue); closeIssues(); } },
+                    el("span", { className: "number", textContent: `#${issue.number}` }),
+                    el("bdi", { textContent: issue.title }));
+                option.setAttribute("role", "option");
+                return option;
+            }));
+            setMessage("issueStatus", matches.length ? "" : issues.length ? "No open issue matches your search." : $("issueSearch").placeholder);
+            $("issuePopup").hidden = false;
+            $("issueSearch").setAttribute("aria-expanded", "true");
+            activateIssue(selectedIssue ? matches.findIndex(({ number }) => number === selectedIssue.number) : query.trim() && matches.length ? 0 : -1);
+        }
+
+        function closeIssues() {
+            $("issuePopup").hidden = true;
+            $("issueSearch").setAttribute("aria-expanded", "false");
+            $("issueSearch").removeAttribute("aria-activedescendant");
+        }
+
+        function activateIssue(index) {
+            activeIndex = index;
+            [...$("issueOptions").children].forEach((option, i) => option.setAttribute("aria-selected", String(i === index)));
+            if (index < 0) return $("issueSearch").removeAttribute("aria-activedescendant");
+            $("issueSearch").setAttribute("aria-activedescendant", `issue-${index}`);
+            $("issueOptions").children[index].scrollIntoView({ block: "nearest" });
+        }
+
+        selectIssue(null);
+
+        $("issueSearch").addEventListener("click", () => {
+            if (!$("issuePopup").hidden) return;
+            $("issueSearch").select();
+            openIssues();
+        });
+
+        $("issueSearch").addEventListener("input", () => {
+            selectIssue(null);
+            openIssues();
+        });
+
+        $("issueSearch").addEventListener("keydown", (event) => {
+            const isOpen = !$("issuePopup").hidden;
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                if (!isOpen) return openIssues();
+                if (!matches.length) return;
+                const step = event.key === "ArrowDown" ? 1 : -1;
+                activateIssue(activeIndex < 0 ? (step > 0 ? 0 : matches.length - 1)
+                    : (activeIndex + step + matches.length) % matches.length);
+            } else if (event.key === "Enter" && isOpen) {
+                event.preventDefault();
+                if (activeIndex < 0) return;
+                selectIssue(matches[activeIndex]);
+                closeIssues();
+            } else if (event.key === "Escape" && isOpen) {
+                event.preventDefault();
+                closeIssues();
+            }
+        });
+
+        // Keep the focus in the field while an option is clicked.
+        $("issuePopup").addEventListener("mousedown", (event) => event.preventDefault());
+
+        $("issueSearch").addEventListener("blur", () => {
+            // Accept a complete number that was typed without choosing it.
+            const number = $("issueSearch").value.trim().replace(/^#/, "");
+            const exact = !selectedIssue && issues.find((issue) => String(issue.number) === number);
+            if (exact) selectIssue(exact);
+            closeIssues();
+        });
+
+        $("requestForm").addEventListener("reset", () => selectIssue(null));
+
+        // Without the list, the title is known only for the issue being edited.
+        function chosenIssue() {
+            if ($("issueSearch").disabled) {
+                const issue = Number($("issueNumber").value);
+                return { issue, issueTitle: editing?.issue === issue ? editing.issueTitle : "" };
+            }
+            return { issue: selectedIssue.number, issueTitle: selectedIssue.title };
         }
 
         $("issuesLink").href = `https://github.com/${REPOSITORY}/issues`;
 
-        function issueLink(number) {
+        function issueLink({ issue, issueTitle }) {
             return el("a", {
-                href: `https://github.com/${REPOSITORY}/issues/${number}`,
-                target: "_blank", rel: "noopener", textContent: `Issue #${number}`,
+                href: `https://github.com/${REPOSITORY}/issues/${issue}`,
+                target: "_blank", rel: "noopener", dir: "auto",
+                textContent: issueTitle ? `#${issue} ${issueTitle}` : `Issue #${issue}`,
             });
         }
 
+        // The request that the form changes, or null when it creates a new one.
+        let editing = null;
+
+        function startEditing(request) {
+            editing = request;
+            $("name").value = request.name;
+            selectIssue({ number: request.issue, title: request.issueTitle });
+            $("issueNumber").value = request.issue;
+            $("pages").value = request.pages;
+            $("amount").value = request.amount;
+            $("description").value = request.description;
+            updateFormMode();
+            $("formTitle").focus();
+            $("formTitle").scrollIntoView({ block: "start" });
+        }
+
+        // Empties the form, but keeps the name for the next request.
+        function clearForm() {
+            const name = $("name").value;
+            editing = null;
+            $("requestForm").reset();
+            $("name").value = name;
+            updateFormMode();
+        }
+
+        function updateFormMode() {
+            $("formTitle").textContent = editing ? "Edit your request" : "Request a payment";
+            $("submitButton").textContent = editing ? "Save changes" : "Submit request";
+            $("cancelEditButton").hidden = !editing;
+            setMessage("formMessage", "");
+            renderOwnRequests();
+        }
+
+        function focusOwnRequests() {
+            $("ownTitle").focus();
+            $("ownTitle").scrollIntoView({ block: "start" });
+        }
+
+        $("cancelEditButton").addEventListener("click", () => {
+            clearForm();
+            focusOwnRequests();
+        });
+
         $("requestForm").addEventListener("submit", async (event) => {
             event.preventDefault();
-            const request = {
+            const target = editing;
+            const content = {
                 name: $("name").value.trim(),
-                book: $("book").value === OTHER_BOOK ? $("otherBook").value.trim() : $("book").value,
-                issue: Number($("issueList").disabled ? $("issueNumber").value : $("issueList").value),
+                ...chosenIssue(),
                 pages: Number($("pages").value),
                 amount: Number($("amount").value),
                 description: $("description").value.trim(),
-                status: "pending",
             };
 
-            $("submitButton").disabled = true;
-            setMessage("formMessage", "Submitting…");
+            isSaving = true;
+            $("submitButton").disabled = $("cancelEditButton").disabled = true;
+            renderOwnRequests();
+            setMessage("formMessage", target ? "Saving…" : "Submitting…");
             // Firestore keeps retrying while offline, so say why it takes long.
             const slow = setTimeout(() => {
                 setMessage("formMessage", "The connection is slow. Keep this page open; the request is sent as soon as possible.");
@@ -538,54 +706,93 @@
 
             try {
                 const { store, db, authentication } = await getFirebase();
-                const { uid, email } = authentication.currentUser;
-                await store.addDoc(store.collection(db, "paymentRequests"), {
-                    ...request, uid, email, createdAt: store.serverTimestamp(),
-                });
-                setMessage("formMessage", "");
-                showSubmitted(request);
+                if (target) {
+                    await store.updateDoc(store.doc(db, "paymentRequests", target.id), content);
+                } else {
+                    const { uid, email } = authentication.currentUser;
+                    await store.addDoc(store.collection(db, "paymentRequests"), {
+                        ...content, uid, email, status: "pending", createdAt: store.serverTimestamp(),
+                    });
+                }
+                clearForm();
+                showToast(target ? "Changes saved." : "Request submitted.");
+                focusOwnRequests();
             } catch (error) {
                 console.error(error);
-                setMessage("formMessage", "The request was not submitted. Check your connection and try again.", true);
+                setMessage("formMessage", target
+                    ? "The changes were not saved. The request may already be approved; otherwise, check your connection and try again."
+                    : "The request was not submitted. Check your connection and try again.", true);
             } finally {
                 clearTimeout(slow);
-                $("submitButton").disabled = false;
+                isSaving = false;
+                $("submitButton").disabled = $("cancelEditButton").disabled = false;
+                renderOwnRequests();
             }
         });
 
-        let submitted = false;
+        // --- Requester's own requests ---
 
-        function showSubmitted(request) {
-            const rows = [
-                ["Status", el("span", { className: "badge pending", textContent: STATUSES.pending.label })],
-                ["Name", request.name],
-                ["Book", request.book],
-                ["GitHub issue", issueLink(request.issue)],
-                ["Pages", request.pages.toLocaleString("en")],
-                ["Amount", money.format(request.amount)],
-                ["Submitted", dateFormat.format(new Date())],
-            ];
-            if (request.description) rows.push(["Description", request.description]);
-            $("submittedDetails").replaceChildren(...rows.map(([term, value]) =>
-                el("div", {}, el("dt", { textContent: term }), el("dd", { dir: "auto" }, value))));
+        // Editing and removing wait while the form is being saved.
+        let isSaving = false;
 
-            // Keep the name, because the next request is usually from the same person.
-            $("requestForm").reset();
-            $("name").value = request.name;
-            updateOtherBook();
-
-            submitted = true;
-            showView();
-            $("submittedTitle").focus();
+        function renderOwnRequests() {
+            const own = requests ?? [];
+            $("ownTable").hidden = !own.length;
+            $("ownRequests").replaceChildren(...own.map(ownRow));
+            setMessage("ownMessage", !requests ? "Loading requests…" : own.length ? "" : "You have not created any requests yet.");
         }
 
-        $("anotherButton").addEventListener("click", () => {
-            submitted = false;
-            showView();
-            $("book").focus();
-        });
+        function ownRow(request) {
+            const issue = el("td", {}, issueLink(request));
+            if (request.description) issue.append(el("p", { dir: "auto", textContent: request.description }));
+
+            const actions = el("td", { className: "row-actions" });
+            if (request.status === "pending") {
+                for (const [label, onclick] of [["Edit", () => startEditing(request)], ["Remove", () => removeRequest(request)]]) {
+                    const button = el("button", { type: "button", className: "link", textContent: label, disabled: isSaving, onclick });
+                    button.setAttribute("aria-label", `${label} request for issue #${request.issue}, ${money.format(request.amount)}`);
+                    actions.append(button);
+                }
+            }
+
+            const { label } = STATUSES[request.status];
+            return el("tr", { className: request.id === editing?.id ? "editing" : "" },
+                issue,
+                el("td", { className: "numeric", textContent: request.pages.toLocaleString("en") }),
+                el("td", { className: "numeric", textContent: money.format(request.amount) }),
+                el("td", { className: "date", textContent: dateFormat.format(request.createdAt.toDate()) }),
+                el("td", {}, el("span", { className: `badge ${request.status}`, textContent: label })),
+                actions);
+        }
+
+        async function removeRequest(request) {
+            if (!confirm(`Remove your request for issue #${request.issue} (${money.format(request.amount)})? This cannot be undone.`)) return;
+            if (editing?.id === request.id) clearForm();
+            try {
+                const { store, db } = await getFirebase();
+                // The table updates at once and reverts by itself if this fails.
+                const removed = store.deleteDoc(store.doc(db, "paymentRequests", request.id));
+                $("ownTitle").focus({ preventScroll: true });
+                await removed;
+                showToast("Request removed.");
+            } catch (error) {
+                console.error(error);
+                showToast("The request was not removed. It may already be approved.");
+            }
+        }
+
+        // Stop editing when the admin approves the request in the meantime.
+        function checkEditing() {
+            if (!editing || isSaving) return;
+            if (requests.some(({ id, status }) => id === editing.id && status === "pending")) return;
+            clearForm();
+            showToast("This request can no longer be edited.");
+        }
 
         // --- Sign-in ---
+
+        let stopRequests;
+        let requests = null;
 
         // undefined while unknown, null when signed out, "requester" or "admin".
         let role;
@@ -605,12 +812,10 @@
                 stopRequests?.();
                 stopRequests = undefined;
                 requests = null;
-                submitted = false;
-                $("requestForm").reset();
-                updateOtherBook();
-                setMessage("formMessage", "");
+                $("name").value = "";
+                clearForm();
 
-                if (role === "admin") watchRequests();
+                if (role) watchRequests(user.uid);
                 if (role === "requester") {
                     $("accountEmail").textContent = user.email;
                     $("name").value = user.displayName ?? "";
@@ -653,23 +858,29 @@
 
         // --- Admin ---
 
-        let stopRequests;
-        let requests = null;
         let filter = "pending";
 
-        async function watchRequests() {
+        // The admin follows all requests, a requester only their own.
+        async function watchRequests(uid) {
             const { store, db } = await getFirebase();
             stopRequests?.();
-            const query = store.query(store.collection(db, "paymentRequests"), store.orderBy("createdAt", "desc"));
+            const all = store.collection(db, "paymentRequests");
+            const isAdmin = role === "admin";
+            const query = isAdmin ? all : store.query(all, store.where("uid", "==", uid));
+            const render = isAdmin ? renderRequests : renderOwnRequests;
             stopRequests = store.onSnapshot(query, (snapshot) => {
-                requests = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data({ serverTimestamps: "estimate" }) }));
-                renderRequests();
+                // Sorted here, because sorting in the query would need an index.
+                requests = snapshot.docs
+                    .map((doc) => ({ id: doc.id, ...doc.data({ serverTimestamps: "estimate" }) }))
+                    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+                render();
+                checkEditing();
             }, (error) => {
                 console.error(error);
-                if (role !== "admin") return;
+                if (!role) return;
                 requests = null;
-                renderRequests();
-                setMessage("listMessage", "The requests could not be loaded. Reload the page to try again.", true);
+                render();
+                setMessage(isAdmin ? "listMessage" : "ownMessage", "The requests could not be loaded. Reload the page to try again.", true);
             });
         }
 
@@ -750,9 +961,8 @@
             const info = el("div", {},
                 who,
                 el("p", {},
-                    el("bdi", { textContent: request.book }),
-                    ` · ${request.pages.toLocaleString("en")} ${request.pages === 1 ? "page" : "pages"} · `,
-                    issueLink(request.issue)),
+                    el("bdi", {}, issueLink(request)),
+                    ` · ${request.pages.toLocaleString("en")} ${request.pages === 1 ? "page" : "pages"}`),
                 el("p", { className: "meta", textContent: [request.email, ...dates].join(" · ") }));
             if (request.description) {
                 info.append(el("p", { className: "note", dir: "auto", textContent: request.description }));
@@ -804,7 +1014,7 @@
             if (role === "admin") return "adminView";
             if (location.hash === "#admin") return "loginView";
             if (role === null) return "signInView";
-            return submitted ? "submittedView" : "formView";
+            return "formView";
         }
 
         function showView() {
