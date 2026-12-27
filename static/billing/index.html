@@ -112,7 +112,7 @@
 
         textarea { min-height: 96px; resize: vertical; }
 
-        /* Issue search */
+        /* Search field with a list, see combobox.js */
         .combobox { position: relative; }
 
         .popup {
@@ -132,6 +132,8 @@
         .popup li:hover, .popup li[aria-selected="true"] { background: var(--accent-soft); }
         .popup li bdi { min-width: 0; overflow-wrap: anywhere; }
         .popup .number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .popup .person { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
+        .popup .person span { font-size: 0.88rem; color: var(--text-muted); }
         .popup .message { padding: 0.7rem 0.8rem; }
 
         button {
@@ -190,6 +192,7 @@
         .admin-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 
         .criteria { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-bottom: 1.25rem; }
+        .criteria .popup { right: auto; width: max(100%, 20rem); }
         .criteria .link { grid-column: 1 / -1; justify-self: start; }
 
         .filters {
@@ -254,6 +257,7 @@
             .card { padding: 1.15rem; }
             .filters, .criteria { grid-template-columns: 1fr 1fr; }
             .criteria .field:nth-child(-n + 2) { grid-column: 1 / -1; }
+            .criteria .popup { width: 100%; }
             .request { grid-template-columns: 1fr; }
             .request .amount { text-align: start; }
             .request .actions { justify-content: flex-start; }
@@ -311,12 +315,7 @@
                 </div>
                 <div class="field combobox" id="issueSearchField">
                     <label for="issueSearch">GitHub issue</label>
-                    <input id="issueSearch" type="text" dir="auto" placeholder="Loading open issues…" autocomplete="off" spellcheck="false"
-                        role="combobox" aria-expanded="false" aria-controls="issueOptions" aria-autocomplete="list">
-                    <div class="popup" id="issuePopup" hidden>
-                        <ul id="issueOptions" role="listbox" aria-label="Open issues"></ul>
-                        <p class="message" id="issueStatus" role="status"></p>
-                    </div>
+                    <input id="issueSearch" type="text" dir="auto" placeholder="Loading open issues…">
                 </div>
                 <div class="field" id="issueNumberField" hidden>
                     <label for="issueNumber">GitHub issue number</label>
@@ -389,13 +388,13 @@
                 <button class="secondary" id="logoutButton" type="button">Sign out</button>
             </div>
             <div class="criteria" role="group" aria-label="Filter requests">
-                <div class="field">
+                <div class="field combobox">
                     <label for="filterUser">User</label>
-                    <select id="filterUser"></select>
+                    <input id="filterUser" type="search" dir="auto" placeholder="All users">
                 </div>
-                <div class="field">
+                <div class="field combobox">
                     <label for="filterIssue">GitHub issue</label>
-                    <select id="filterIssue"></select>
+                    <input id="filterIssue" type="search" dir="auto" placeholder="All issues">
                 </div>
                 <div class="field">
                     <label for="filterFrom">Submitted from</label>

@@ -3,7 +3,7 @@
 The page in `static/billing/` is served at <https://islamopedia-books.web.app/billing/>.
 
 - **Requesters** sign in with Google and submit requests. They see a table of their own requests and can edit or remove a request until it is approved. Each request stores their Google account email.
-- **The admin** opens `/billing/#admin`, signs in with email and password, approves requests and marks them as done after paying. The list can be filtered by status, user, issue and submission date.
+- **The admin** opens `/billing/#admin`, signs in with email and password, approves requests and marks them as done after paying. The list can be filtered by status, user, issue and submission date; users and issues are searchable.
 
 Every request refers to an issue of this repository and stores its number and title. The form loads the open issues from the public GitHub API without a token, which works only while the repository is public. Requesters can search them by number or title. If the list cannot be loaded, the form asks for the issue number instead. An issue number entered this way is not checked and has no title, so follow the link in the admin list before approving.
 
@@ -51,7 +51,7 @@ curl -X POST 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/d
 
 ## Tests
 
-The tests are in `tests/billing/` and need Node.js 24.15 or later. The workflow `billing-tests.yml` runs them on pull requests that change the page, the rules or the tests.
+The tests are in `tests/billing/` and need Node.js 24.15 or later. The workflow `billing-tests.yml` runs them for every push and pull request that changes the page, the rules or the tests.
 
 ```sh
 cd tests/billing

@@ -1,5 +1,12 @@
 name: Billing tests
 'on':
+  push:
+    paths:
+      - 'static/billing/**'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'tests/billing/**'
+      - '.github/workflows/billing-tests.yml'
   pull_request:
     paths:
       - 'static/billing/**'

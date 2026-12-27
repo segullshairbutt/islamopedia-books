@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-    ADMIN_UID, criteriaOptions, findIssues, isLocal, isPreview, issueLabel, matchesCriteria,
-    money, newestFirst, roleOf, statusChange, totalAmount,
+    ADMIN_UID, criteriaOptions, findIssues, findUsers, isLocal, isPreview, issueByNumber, issueLabel,
+    matchesCriteria, money, newestFirst, roleOf, statusChange, totalAmount,
 } from "../../static/billing/logic.js";
 import { ADMIN, AHMED, storedRequest, timestamp } from "./fixtures.js";
 
@@ -26,6 +26,29 @@ describe("findIssues", () => {
     });
 });
 
+describe("issueByNumber", () => {
+    it.each([["14", 14], [" #14 ", 14], ["1", undefined], ["", undefined]])("finds for '%s' the issue %s", (query, expected) => {
+        expect(issueByNumber(ISSUES, query)?.number).toBe(expected);
+    });
+});
+
+describe("findUsers", () => {
+    const USERS = [
+        { uid: "ahmed", name: "Ahmed Khan", email: "ahmed@example.com" },
+        { uid: "ali", name: "علي", email: "ali@example.org" },
+    ];
+
+    it.each([
+        { description: "everyone for an empty search", query: "", expected: ["ahmed", "ali"] },
+        { description: "part of a name", query: "KHAN", expected: ["ahmed"] },
+        { description: "part of an email", query: "example.org", expected: ["ali"] },
+        { description: "an Arabic name typed with Urdu letters", query: "علی", expected: ["ali"] },
+        { description: "nobody when no user matches", query: "zzz", expected: [] },
+    ])("finds $description", ({ query, expected }) => {
+        expect(findUsers(USERS, query).map(({ uid }) => uid)).toEqual(expected);
+    });
+});
+
 describe("matchesCriteria", () => {
     const request = storedRequest({ createdAt: timestamp("2026-12-20T23:30:00") });
 
@@ -33,13 +56,13 @@ describe("matchesCriteria", () => {
         { description: "no criteria", criteria: {}, expected: true },
         { description: "the same user", criteria: { user: "ahmed" }, expected: true },
         { description: "another user", criteria: { user: "sara" }, expected: false },
-        { description: "the same issue", criteria: { issue: "7" }, expected: true },
-        { description: "another issue", criteria: { issue: "14" }, expected: false },
+        { description: "the same issue", criteria: { issue: 7 }, expected: true },
+        { description: "another issue", criteria: { issue: 14 }, expected: false },
         { description: "a range that ends on the day", criteria: { to: "2026-12-20" }, expected: true },
         { description: "a range that ends the day before", criteria: { to: "2026-12-19" }, expected: false },
         { description: "a range that starts on the day", criteria: { from: "2026-12-20" }, expected: true },
         { description: "a range that starts the day after", criteria: { from: "2026-12-21" }, expected: false },
-        { description: "one criterion that fails", criteria: { user: "ahmed", issue: "14" }, expected: false },
+        { description: "one criterion that fails", criteria: { user: "ahmed", issue: 14 }, expected: false },
     ])("returns $expected for $description", ({ criteria, expected }) => {
         expect(matchesCriteria(request, criteria)).toBe(expected);
     });
@@ -57,8 +80,11 @@ describe("criteriaOptions", () => {
             storedRequest({ name: "Ahmed Khan", issue: 7, issueTitle: "Volume 4" }),
             storedRequest({ name: "Ahmed K.", issue: 14, issueTitle: "" }),
         ]);
-        expect(users).toEqual([["ahmed", "Ahmed Khan (ahmed@example.com)"], ["sara", "Sara Ali (sara@example.com)"]]);
-        expect(issues).toEqual([[14, "#14"], [7, "#7 Volume 4"]]);
+        expect(users).toEqual([
+            { uid: "ahmed", name: "Ahmed Khan", email: "ahmed@example.com" },
+            { uid: "sara", name: "Sara Ali", email: "sara@example.com" },
+        ]);
+        expect(issues).toEqual([{ number: 14, title: "" }, { number: 7, title: "Volume 4" }]);
     });
 });
 

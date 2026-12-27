@@ -37,14 +37,29 @@ function searchable(text) {
         .replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/ه/g, "ہ");
 }
 
+const searchWords = (query) => searchable(query).replaceAll("#", "").split(/\s+/).filter(Boolean);
+
+function containsWords(text, words) {
+    const searched = searchable(text);
+    return words.every((word) => searched.includes(word));
+}
+
 export function findIssues(issues, query) {
-    const words = searchable(query).replaceAll("#", "").split(/\s+/).filter(Boolean);
-    const found = issues.filter(({ number, title }) => {
-        const text = searchable(`${number} ${title}`);
-        return words.every((word) => text.includes(word));
-    });
+    const words = searchWords(query);
+    const found = issues.filter(({ number, title }) => containsWords(`${number} ${title}`, words));
     // "4" should offer issue 4 before issue 14.
     return found.sort((a, b) => (String(b.number) === words[0]) - (String(a.number) === words[0]));
+}
+
+// The issue whose complete number was typed, with or without "#".
+export function issueByNumber(issues, text) {
+    const number = text.trim().replace(/^#/, "");
+    return issues.find((issue) => String(issue.number) === number) ?? null;
+}
+
+export function findUsers(users, query) {
+    const words = searchWords(query);
+    return users.filter(({ name, email }) => containsWords(`${name} ${email}`, words));
 }
 
 export const issueLabel = ({ number, title }) => `#${number} ${title}`.trim();
@@ -68,20 +83,19 @@ export function statusChange(current, target, now) {
     }[target];
 }
 
-// Each user and issue that occurs in the requests, as [value, label] pairs.
-// Expects the newest request first, because it decides the label.
+// Each user and issue that occurs in the requests. Expects the newest request
+// first, because it decides the name of the user.
 export function criteriaOptions(requests) {
     const users = new Map();
     const issues = new Map();
     for (const { uid, name, email, issue, issueTitle } of requests) {
-        if (!users.has(uid)) users.set(uid, `${name} (${email})`);
+        if (!users.has(uid)) users.set(uid, { uid, name, email });
         // A title is missing when only the number was entered.
-        if (!issues.get(issue)) issues.set(issue, issueTitle);
+        if (!issues.get(issue)?.title) issues.set(issue, { number: issue, title: issueTitle });
     }
     return {
-        users: [...users].sort((a, b) => a[1].localeCompare(b[1])),
-        issues: [...issues].sort((a, b) => b[0] - a[0])
-            .map(([number, title]) => [number, issueLabel({ number, title })]),
+        users: [...users.values()].sort((a, b) => a.name.localeCompare(b.name)),
+        issues: [...issues.values()].sort((a, b) => b.number - a.number),
     };
 }
 
@@ -89,7 +103,7 @@ export function criteriaOptions(requests) {
 export function matchesCriteria(request, { user, issue, from, to }) {
     const submitted = request.createdAt.toDate();
     return (!user || request.uid === user)
-        && (!issue || request.issue === Number(issue))
+        && (!issue || request.issue === issue)
         && (!from || submitted >= new Date(`${from}T00:00:00`))
         && (!to || submitted <= new Date(`${to}T23:59:59.999`));
 }

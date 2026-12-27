@@ -69,8 +69,8 @@ function enter(id, value) {
     $(id).dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function press(key) {
-    $("issueSearch").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+function press(key, id = "issueSearch") {
+    $(id).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 }
 
 function fillRequest() {
@@ -79,6 +79,14 @@ function fillRequest() {
     enter("pages", CONTENT.pages);
     enter("amount", CONTENT.amount);
     enter("description", CONTENT.description);
+}
+
+// The options that a search field currently offers.
+const options = (id) => [...$(`${id}-options`).children].map(text);
+
+function choose(id, query) {
+    enter(id, query);
+    press("Enter", id);
 }
 
 const ownRows = () => [...$("ownRequests").children].map(text);
@@ -155,12 +163,10 @@ describe("views and sign-in", () => {
 });
 
 describe("issue search", () => {
-    const options = () => [...$("issueOptions").children].map(text);
-
     it("offers open issues without pull requests", async () => {
         await openPage({ user: AHMED });
         await click("issueSearch");
-        expect(options()).toEqual(["#14Volume 4: chapter 5", `#7${CONTENT.issueTitle}`]);
+        expect(options("issueSearch")).toEqual(["#14Volume 4: chapter 5", `#7${CONTENT.issueTitle}`]);
     });
 
     it("selects an issue by keyboard", async () => {
@@ -170,13 +176,13 @@ describe("issue search", () => {
         press("ArrowDown");
         press("Enter");
         expect($("issueSearch").value).toBe(`#7 ${CONTENT.issueTitle}`);
-        expect($("issuePopup").hidden).toBe(true);
+        expect($("issueSearch-options").parentElement.hidden).toBe(true);
     });
 
     it("selects an issue by click", async () => {
         await openPage({ user: AHMED });
         enter("issueSearch", "chapter");
-        await click($("issueOptions").children[0]);
+        await click($("issueSearch-options").children[0]);
         expect($("issueSearch").value).toBe("#14 Volume 4: chapter 5");
     });
 
@@ -191,7 +197,7 @@ describe("issue search", () => {
         const firebase = await openPage({ user: AHMED });
         fillRequest();
         enter("issueSearch", "zzz");
-        expect($("issueStatus").textContent).toBe("No open issue matches your search.");
+        expect($("issueSearch-status").textContent).toBe("No open issue matches your search.");
         press("Escape");
         await click("submitButton");
         expect(firebase.documents.size).toBe(0);
@@ -328,24 +334,53 @@ describe("admin", () => {
     });
 
     it.each([
-        { description: "user", criteria: { filterUser: SARA.uid }, expected: "All (1)PKR 4,000" },
-        { description: "issue", criteria: { filterIssue: "14" }, expected: "All (1)PKR 2,000" },
-        { description: "date range", criteria: { filterFrom: "2026-12-10", filterTo: "2026-12-20" }, expected: "All (2)PKR 5,000" },
-        { description: "user and date", criteria: { filterUser: AHMED.uid, filterFrom: "2026-12-01" }, expected: "All (1)PKR 1,000" },
-    ])("filters by $description and clears the filters", async ({ criteria, expected }) => {
+        { description: "user", search: { filterUser: "sara" }, dates: {}, expected: "All (1)PKR 4,000" },
+        { description: "issue", search: { filterIssue: "#14" }, dates: {}, expected: "All (1)PKR 2,000" },
+        { description: "date range", search: {}, dates: { filterFrom: "2026-12-10", filterTo: "2026-12-20" }, expected: "All (2)PKR 5,000" },
+        { description: "user and date", search: { filterUser: "ahmed" }, dates: { filterFrom: "2026-12-01" }, expected: "All (1)PKR 1,000" },
+    ])("filters by $description and clears the filters", async ({ search, dates, expected }) => {
         await openPage({ user: ADMIN, documents: documents() });
-        Object.entries(criteria).forEach(([id, value]) => enter(id, value));
+        Object.entries(search).forEach(([id, query]) => choose(id, query));
+        Object.entries(dates).forEach(([id, value]) => enter(id, value));
         expect(statusTabs()[3]).toBe(expected);
         await click("clearFilters");
         expect(statusTabs()[3]).toBe("All (3)PKR 7,000");
-        expect($("clearFilters").hidden).toBe(true);
+        expect([$("filterUser").value, $("filterIssue").value, $("clearFilters").hidden]).toEqual(["", "", true]);
+    });
+
+    it("offers the users and issues of the requests and searches them", async () => {
+        await openPage({ user: ADMIN, documents: documents() });
+        await click("filterUser");
+        expect(options("filterUser")).toEqual(["Ahmed Khanahmed@example.com", "Sara Alisara@example.com"]);
+        enter("filterUser", "SARA@");
+        expect(options("filterUser")).toEqual(["Sara Alisara@example.com"]);
+        enter("filterUser", "zzz");
+        expect($("filterUser-status").textContent).toBe("No user matches your search.");
+        enter("filterIssue", "volume");
+        expect(options("filterIssue")).toEqual(["#14Volume 4"]);
+    });
+
+    it("does not filter by text that was not selected", async () => {
+        await openPage({ user: ADMIN, documents: documents() });
+        enter("filterUser", "sar");
+        expect(statusTabs()[3]).toBe("All (3)PKR 7,000");
+        $("filterUser").dispatchEvent(new Event("blur"));
+        expect($("filterUser").value).toBe("");
+    });
+
+    it("shows all requests again when the text of a filter is deleted", async () => {
+        await openPage({ user: ADMIN, documents: documents() });
+        choose("filterUser", "sara");
+        expect(statusTabs()[3]).toBe("All (1)PKR 4,000");
+        enter("filterUser", "");
+        expect(statusTabs()[3]).toBe("All (3)PKR 7,000");
     });
 
     it("keeps the filters when a request changes", async () => {
         const firebase = await openPage({ user: ADMIN, documents: documents() });
-        enter("filterUser", SARA.uid);
+        choose("filterUser", "sara");
         firebase.change("3", { status: "approved" });
-        expect($("filterUser").value).toBe(SARA.uid);
+        expect($("filterUser").value).toBe("Sara Ali (sara@example.com)");
         expect($("listMessage").textContent).toBe("No requests match these filters.");
     });
 

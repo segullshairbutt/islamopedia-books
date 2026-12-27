@@ -1,9 +1,10 @@
 // The page code of the billing page. Rules and calculations are in logic.js;
 // tests are in tests/billing.
 import {
-    CURRENCY, STATUSES, criteriaOptions, dateFormat, findIssues, isPreview, issueLabel,
-    matchesCriteria, money, newestFirst, roleOf, statusChange, totalAmount,
+    CURRENCY, STATUSES, criteriaOptions, dateFormat, findIssues, findUsers, isPreview, issueByNumber,
+    issueLabel, matchesCriteria, money, newestFirst, roleOf, statusChange, totalAmount,
 } from "./logic.js";
+import { createCombobox } from "./combobox.js";
 import { getFirebase } from "./firebase.js";
 
 // Each request refers to an issue of this public repository.
@@ -50,9 +51,6 @@ async function fetchOpenIssues() {
 
 let issuesRequested = false;
 let issues = [];
-let matches = [];
-let activeIndex = -1;
-let selectedIssue = null;
 
 async function loadIssues() {
     if (issuesRequested) return;
@@ -60,7 +58,7 @@ async function loadIssues() {
     try {
         issues = await fetchOpenIssues();
         $("issueSearch").placeholder = issues.length ? "Search by number or title" : "There are no open issues";
-        if (!$("issuePopup").hidden) openIssues();
+        issueSearch.refresh();
     } catch (error) {
         // GitHub allows 60 requests per hour and address without a token.
         console.error(error);
@@ -68,90 +66,34 @@ async function loadIssues() {
         $("issueSearch").disabled = true;
         $("issueNumberField").hidden = false;
         $("issueNumber").disabled = false;
-        if (selectedIssue) $("issueNumber").value = selectedIssue.number;
+        if (issueSearch.selected) $("issueNumber").value = issueSearch.selected.number;
     }
 }
+
+const issueOption = ({ number, title }) => [
+    el("span", { className: "number", textContent: `#${number}` }),
+    el("bdi", { textContent: title }),
+];
+
+const issueSearch = createCombobox("issueSearch", {
+    find: (query) => findIssues(issues, query),
+    toLabel: issueLabel,
+    toOption: issueOption,
+    emptyText: () => issues.length ? "No open issue matches your search." : $("issueSearch").placeholder,
+    onChange: updateIssueValidity,
+    onLeave: (query) => issueByNumber(issues, query),
+});
 
 function selectIssue(issue) {
-    selectedIssue = issue;
-    if (issue) $("issueSearch").value = issueLabel(issue);
-    $("issueSearch").setCustomValidity(issue ? "" : "Choose an issue from the list.");
+    issueSearch.select(issue);
+    updateIssueValidity();
 }
 
-function openIssues() {
-    // Show everything again when an issue is already chosen.
-    const query = selectedIssue ? "" : $("issueSearch").value;
-    matches = findIssues(issues, query);
-    $("issueOptions").replaceChildren(...matches.map((issue, index) => {
-        const option = el("li", { id: `issue-${index}`, onclick: () => { selectIssue(issue); closeIssues(); } },
-            el("span", { className: "number", textContent: `#${issue.number}` }),
-            el("bdi", { textContent: issue.title }));
-        option.setAttribute("role", "option");
-        return option;
-    }));
-    setMessage("issueStatus", matches.length ? "" : issues.length ? "No open issue matches your search." : $("issueSearch").placeholder);
-    $("issuePopup").hidden = false;
-    $("issueSearch").setAttribute("aria-expanded", "true");
-    activateIssue(selectedIssue ? matches.findIndex(({ number }) => number === selectedIssue.number) : query.trim() && matches.length ? 0 : -1);
+function updateIssueValidity() {
+    $("issueSearch").setCustomValidity(issueSearch.selected ? "" : "Choose an issue from the list.");
 }
 
-function closeIssues() {
-    $("issuePopup").hidden = true;
-    $("issueSearch").setAttribute("aria-expanded", "false");
-    $("issueSearch").removeAttribute("aria-activedescendant");
-}
-
-function activateIssue(index) {
-    activeIndex = index;
-    [...$("issueOptions").children].forEach((option, i) => option.setAttribute("aria-selected", String(i === index)));
-    if (index < 0) return $("issueSearch").removeAttribute("aria-activedescendant");
-    $("issueSearch").setAttribute("aria-activedescendant", `issue-${index}`);
-    $("issueOptions").children[index].scrollIntoView({ block: "nearest" });
-}
-
-selectIssue(null);
-
-$("issueSearch").addEventListener("click", () => {
-    if (!$("issuePopup").hidden) return;
-    $("issueSearch").select();
-    openIssues();
-});
-
-$("issueSearch").addEventListener("input", () => {
-    selectIssue(null);
-    openIssues();
-});
-
-$("issueSearch").addEventListener("keydown", (event) => {
-    const isOpen = !$("issuePopup").hidden;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        if (!isOpen) return openIssues();
-        if (!matches.length) return;
-        const step = event.key === "ArrowDown" ? 1 : -1;
-        activateIssue(activeIndex < 0 ? (step > 0 ? 0 : matches.length - 1)
-            : (activeIndex + step + matches.length) % matches.length);
-    } else if (event.key === "Enter" && isOpen) {
-        event.preventDefault();
-        if (activeIndex < 0) return;
-        selectIssue(matches[activeIndex]);
-        closeIssues();
-    } else if (event.key === "Escape" && isOpen) {
-        event.preventDefault();
-        closeIssues();
-    }
-});
-
-// Keep the focus in the field while an option is clicked.
-$("issuePopup").addEventListener("mousedown", (event) => event.preventDefault());
-
-$("issueSearch").addEventListener("blur", () => {
-    // Accept a complete number that was typed without choosing it.
-    const number = $("issueSearch").value.trim().replace(/^#/, "");
-    const exact = !selectedIssue && issues.find((issue) => String(issue.number) === number);
-    if (exact) selectIssue(exact);
-    closeIssues();
-});
+updateIssueValidity();
 
 $("requestForm").addEventListener("reset", () => selectIssue(null));
 
@@ -161,7 +103,8 @@ function chosenIssue() {
         const issue = Number($("issueNumber").value);
         return { issue, issueTitle: editing?.issue === issue ? editing.issueTitle : "" };
     }
-    return { issue: selectedIssue.number, issueTitle: selectedIssue.title };
+    const { number, title } = issueSearch.selected;
+    return { issue: number, issueTitle: title };
 }
 
 $("issuesLink").href = `https://github.com/${REPOSITORY}/issues`;
@@ -447,14 +390,43 @@ function loginError(code) {
     return "Sign-in failed. Check your connection and try again.";
 }
 
-const CRITERIA = ["filterUser", "filterIssue", "filterFrom", "filterTo"];
-const hasCriteria = () => CRITERIA.some((id) => $(id).value);
+let options = criteriaOptions([]);
 
-function clearCriteria() {
-    CRITERIA.forEach((id) => { $(id).value = ""; });
+const userFilter = createCombobox("filterUser", {
+    find: (query) => findUsers(options.users, query),
+    toLabel: ({ name, email }) => `${name} (${email})`,
+    toOption: ({ name, email }) => [el("span", { className: "person" }, el("bdi", { textContent: name }), el("span", { textContent: email }))],
+    emptyText: () => "No user matches your search.",
+    onChange: renderRequests,
+});
+
+const issueFilter = createCombobox("filterIssue", {
+    find: (query) => findIssues(options.issues, query),
+    toLabel: issueLabel,
+    toOption: issueOption,
+    emptyText: () => "No issue matches your search.",
+    onChange: renderRequests,
+    onLeave: (query) => issueByNumber(options.issues, query),
+});
+
+// Text without a selection does not filter, so do not leave it in the field.
+for (const [id, filterField] of [["filterUser", userFilter], ["filterIssue", issueFilter]]) {
+    $(id).addEventListener("blur", () => { if (!filterField.selected) $(id).value = ""; });
 }
 
-CRITERIA.forEach((id) => $(id).addEventListener("change", () => renderRequests()));
+$("filterFrom").addEventListener("change", renderRequests);
+$("filterTo").addEventListener("change", renderRequests);
+
+const currentCriteria = () => ({
+    user: userFilter.selected?.uid, issue: issueFilter.selected?.number,
+    from: $("filterFrom").value, to: $("filterTo").value,
+});
+
+function clearCriteria() {
+    userFilter.select(null);
+    issueFilter.select(null);
+    ["filterUser", "filterIssue", "filterFrom", "filterTo"].forEach((id) => { $(id).value = ""; });
+}
 
 $("clearFilters").addEventListener("click", () => {
     clearCriteria();
@@ -462,26 +434,29 @@ $("clearFilters").addEventListener("click", () => {
     $("filterUser").focus();
 });
 
-// Offers each user and issue that occurs in the requests, and keeps the
-// current choice while it still exists.
+// Offers the users and issues of the current requests, and keeps the current
+// choice while it still exists.
 function updateCriteria() {
-    const { users, issues: usedIssues } = criteriaOptions(requests ?? []);
-    const fill = (id, all, entries) => {
-        const { value } = $(id);
-        $(id).replaceChildren(new Option(all, ""), ...entries.map(([key, label]) => new Option(label, key)));
-        $(id).value = entries.some(([key]) => String(key) === value) ? value : "";
+    options = criteriaOptions(requests ?? []);
+    const { user, issue } = currentCriteria();
+    const keep = (id, filterField, item) => {
+        if (!filterField.selected) return filterField.refresh();
+        filterField.select(item ?? null);
+        if (!item) $(id).value = "";
+        filterField.refresh();
     };
-    fill("filterUser", "All users", users);
-    fill("filterIssue", "All issues", usedIssues);
+    keep("filterUser", userFilter, options.users.find(({ uid }) => uid === user));
+    keep("filterIssue", issueFilter, options.issues.find(({ number }) => number === issue));
 }
 
 function renderRequests() {
-    $("clearFilters").hidden = !hasCriteria();
+    const criteria = currentCriteria();
+    const hasCriteria = Object.values(criteria).some(Boolean);
+    $("clearFilters").hidden = !hasCriteria;
     $("filterFrom").max = $("filterTo").value;
     $("filterTo").min = $("filterFrom").value;
 
-    const [user, issue, from, to] = CRITERIA.map((id) => $(id).value);
-    const all = (requests ?? []).filter((request) => matchesCriteria(request, { user, issue, from, to }));
+    const all = (requests ?? []).filter((request) => matchesCriteria(request, criteria));
     const tabs = [["pending", "Waiting"], ["approved", "Approved"], ["done", "Done"], ["all", "All"]];
     const matching = (key) => all.filter((request) => key === "all" || request.status === key);
 
@@ -509,7 +484,7 @@ function renderRequests() {
         done: "No requests are done yet.",
         all: "No requests yet.",
     }[filter];
-    setMessage("listMessage", !requests ? "Loading requests…" : visible.length ? "" : hasCriteria() ? "No requests match these filters." : empty);
+    setMessage("listMessage", !requests ? "Loading requests…" : visible.length ? "" : hasCriteria ? "No requests match these filters." : empty);
 }
 
 function requestRow(request) {
