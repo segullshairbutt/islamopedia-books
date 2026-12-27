@@ -1,0 +1,16 @@
+{
+  "name": "billing-tests",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.15" },
+  "scripts": {
+    "test": "vitest run logic.test.js page.test.js",
+    "test:rules": "npx --yes firebase-tools@14.27.0 emulators:exec --only firestore --project demo-islamopedia-books --config ../../firebase.json \"vitest run rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1",
+    "jsdom": "31.3.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -2,11 +2,15 @@
 **/_build
 .DS_Store
 *.json
+!/tests/billing/package.json
+!/tests/billing/package-lock.json
+node_modules
 *.ipynb
 
 # Generated per-book site builds published by scripts/build_books.sh.
-# Only the landing page and 404 page are tracked under static/.
+# The other pages and static/billing/ are written by hand and tracked.
 /static/*/
+!/static/billing/
 
 # Self-contained stylesheet generated at build time by scripts/embed_fonts.py
 # from _static/base.src.css + the font files (which ARE tracked).

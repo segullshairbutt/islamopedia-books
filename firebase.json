@@ -7,6 +7,12 @@
       "docs/",
       "Dockerfile/",
       "**/.*"
+    ],
+    "headers": [
+      {
+        "source": "/billing/**",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
     ]
   },
   "firestore": {

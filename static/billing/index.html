@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Payment Requests — Islamopedia Books</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f6f5f2;
+            --surface: #ffffff;
+            --text: #2b2b28;
+            --text-muted: #6b6a64;
+            --border: #e6e3dc;
+            --field-border: #8f8b80;
+            --accent: #7d6233;
+            --accent-hover: #665028;
+            --accent-soft: #f1e9db;
+            --on-accent: #ffffff;
+            --success: #2e7d32;
+            --success-soft: #e8f5e9;
+            --info: #2f5d8a;
+            --info-soft: #e6eef6;
+            --danger: #b3261e;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #1b1a17;
+                --surface: #242320;
+                --text: #ece9e2;
+                --text-muted: #a8a49a;
+                --border: #35332d;
+                --field-border: #7d796e;
+                --accent: #d3ac6e;
+                --accent-hover: #e0bd85;
+                --accent-soft: #332a1c;
+                --on-accent: #1b1a17;
+                --success: #81c784;
+                --success-soft: #1b3820;
+                --info: #92bde6;
+                --info-soft: #1d2f40;
+                --danger: #f2a19a;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        [tabindex="-1"]:focus { outline: none; }
+
+        .top-nav {
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .top-nav a {
+            color: var(--accent);
+            font-size: 0.92rem;
+            font-weight: 600;
+            text-decoration: none;
+            padding: 0.4rem 0;
+        }
+
+        .top-nav a:hover { text-decoration: underline; }
+
+        main { max-width: 880px; margin: 0 auto; padding: 1rem 1.25rem 5rem; }
+        .narrow { max-width: 540px; margin: 0 auto; }
+
+        h1 { margin: 0 0 0.35rem; font-size: 1.8rem; line-height: 1.25; letter-spacing: -0.01em; }
+        .subtitle { margin: 0 0 1.5rem; color: var(--text-muted); }
+        .subtitle a, .message a, .own a, .request p a { color: var(--accent); }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.5rem;
+        }
+
+        form { display: grid; gap: 1.15rem; }
+        .field { display: grid; gap: 0.35rem; min-width: 0; }
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        label { font-size: 0.9rem; font-weight: 600; }
+        .optional { color: var(--text-muted); font-weight: 400; }
+
+        input, select, textarea {
+            width: 100%;
+            min-height: 46px;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--field-border);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text);
+            font: inherit;
+        }
+
+        textarea { min-height: 96px; resize: vertical; }
+
+        /* Issue search */
+        .combobox { position: relative; }
+
+        .popup {
+            position: absolute;
+            inset: calc(100% + 4px) 0 auto;
+            z-index: 1;
+            max-height: 17rem;
+            overflow-y: auto;
+            background: var(--surface);
+            border: 1px solid var(--field-border);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        }
+
+        .popup ul { list-style: none; margin: 0; padding: 0; }
+        .popup li { display: flex; gap: 0.6rem; padding: 0.6rem 0.8rem; cursor: pointer; }
+        .popup li:hover, .popup li[aria-selected="true"] { background: var(--accent-soft); }
+        .popup li bdi { min-width: 0; overflow-wrap: anywhere; }
+        .popup .number { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .popup .message { padding: 0.7rem 0.8rem; }
+
+        button {
+            min-height: 44px;
+            padding: 0.55rem 1.15rem;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font: inherit;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        button:disabled { opacity: 0.6; cursor: default; }
+        .primary { background: var(--accent); color: var(--on-accent); }
+        .primary:hover:not(:disabled) { background: var(--accent-hover); }
+        .wide { width: 100%; }
+        .wide + .message { margin-top: 1rem; }
+        .link { min-height: 0; padding: 0; background: none; color: var(--accent); text-decoration: underline; }
+        .account { margin: -0.75rem 0 1.25rem; font-size: 0.92rem; color: var(--text-muted); overflow-wrap: anywhere; }
+        .secondary { background: transparent; border-color: var(--field-border); color: var(--text); }
+        .secondary:hover:not(:disabled) { background: var(--accent-soft); }
+
+        .message { margin: 0; font-size: 0.92rem; color: var(--text-muted); }
+        .message.error { color: var(--danger); }
+        .message:empty { display: none; }
+
+        .badge {
+            display: inline-block;
+            padding: 0.1rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge.pending { background: var(--accent-soft); color: var(--accent); }
+        .badge.approved { background: var(--info-soft); color: var(--info); }
+        .badge.done { background: var(--success-soft); color: var(--success); }
+
+        /* Requester's own requests */
+        h2 { margin: 3rem 0 0.25rem; font-size: 1.35rem; }
+        .own { width: 100%; border-collapse: collapse; }
+        .own th { padding: 0 0.75rem 0.6rem 0; font-size: 0.88rem; font-weight: 600; text-align: left; color: var(--text-muted); }
+        .own td { padding: 0.8rem 0.75rem 0.8rem 0; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+        .own .numeric { text-align: right; padding-right: 1.5rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .own .date { white-space: nowrap; }
+        .own td p { margin: 0.2rem 0 0; font-size: 0.9rem; color: var(--text-muted); white-space: pre-wrap; text-align: left; }
+        .own .row-actions { padding-right: 0; text-align: right; white-space: nowrap; }
+        .own .link + .link { margin-left: 1rem; }
+        .own tr.editing td { background: var(--accent-soft); }
+        .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+        /* Admin */
+        .admin-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+
+        .criteria { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-bottom: 1.25rem; }
+        .criteria .link { grid-column: 1 / -1; justify-self: start; }
+
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.6rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .filters button {
+            display: grid;
+            padding: 0.7rem 0.9rem;
+            text-align: start;
+            background: var(--surface);
+            border-color: var(--border);
+            color: var(--text);
+        }
+
+        .filters button:hover { border-color: var(--field-border); }
+        .filters button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+        .filters .sum { white-space: normal; font-weight: 400; font-size: 0.88rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+        .requests { list-style: none; margin: 0; padding: 0; }
+
+        .request {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.25rem 1.25rem;
+            padding: 1.1rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .request:first-child { padding-top: 0; }
+        .request:last-child { padding-bottom: 0; border-bottom: 0; }
+        .request > div { min-width: 0; }
+        .request p { margin: 0; overflow-wrap: anywhere; }
+        .request .who { font-weight: 600; font-size: 1.05rem; }
+        .request .who .badge { margin-inline-start: 0.4rem; }
+        .request .meta { color: var(--text-muted); font-size: 0.9rem; }
+        .request .note { margin-top: 0.4rem; white-space: pre-wrap; text-align: left; }
+        .request .amount { font-size: 1.15rem; font-weight: 700; text-align: end; font-variant-numeric: tabular-nums; }
+        .request .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 0.6rem; }
+
+        .toast {
+            position: fixed;
+            inset: auto 1rem 1.25rem;
+            width: fit-content;
+            max-width: calc(100% - 2rem);
+            margin: 0 auto;
+            padding: 0.7rem 1.15rem;
+            border-radius: 10px;
+            background: var(--text);
+            color: var(--bg);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .toast.visible { opacity: 1; }
+
+        @media (max-width: 600px) {
+            .card { padding: 1.15rem; }
+            .filters, .criteria { grid-template-columns: 1fr 1fr; }
+            .criteria .field:nth-child(-n + 2) { grid-column: 1 / -1; }
+            .request { grid-template-columns: 1fr; }
+            .request .amount { text-align: start; }
+            .request .actions { justify-content: flex-start; }
+            .own thead { display: none; }
+            .own, .own tbody { display: block; }
+            .own tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; padding: 0.9rem 0; border-top: 1px solid var(--border); }
+            .own tr:first-child { padding-top: 0; border-top: 0; }
+            .own tr:last-child { padding-bottom: 0; }
+            .own td, .own .numeric, .own .row-actions { padding: 0; border: 0; text-align: left; }
+            .own td:first-child, .own .row-actions { flex: 1 0 100%; }
+            .own td:nth-child(2)::after { content: " pages"; }
+            .own .link { min-height: 40px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="../">Books archive</a>
+        <a id="modeLink" href="#admin">Admin</a>
+    </nav>
+
+    <main>
+        <section id="previewView" class="narrow" hidden>
+            <h1>Billing is off in previews</h1>
+            <p class="subtitle">Payment requests are available only on the <a href="https://islamopedia-books.web.app/billing/">live site</a>.</p>
+        </section>
+
+        <section id="loadingView" class="narrow">
+            <p class="message" id="loadingMessage" role="status">Loading…</p>
+        </section>
+
+        <section id="signInView" class="narrow" hidden>
+            <h1>Request a payment</h1>
+            <p class="subtitle">Sign in with your Google account to create a request.</p>
+            <div class="card">
+                <button class="primary wide" id="googleButton" type="button">Continue with Google</button>
+                <p class="message" id="googleMessage" role="status"></p>
+            </div>
+        </section>
+
+        <section id="formView" hidden>
+            <div class="narrow">
+            <h1 id="formTitle" tabindex="-1">Request a payment</h1>
+            <p class="subtitle">Enter the work you completed and the amount you are owed.</p>
+            <p class="account">Signed in as <bdi id="accountEmail"></bdi>. The admin sees this address with your request.
+                <button class="link" id="requesterLogoutButton" type="button">Sign out</button></p>
+            <form id="requestForm" class="card">
+                <div class="field">
+                    <label for="name">Your name</label>
+                    <input id="name" name="name" dir="auto" maxlength="100" pattern=".*\S.*" title="Enter your name" autocomplete="name" required>
+                </div>
+                <div class="field combobox" id="issueSearchField">
+                    <label for="issueSearch">GitHub issue</label>
+                    <input id="issueSearch" type="text" dir="auto" placeholder="Loading open issues…" autocomplete="off" spellcheck="false"
+                        role="combobox" aria-expanded="false" aria-controls="issueOptions" aria-autocomplete="list">
+                    <div class="popup" id="issuePopup" hidden>
+                        <ul id="issueOptions" role="listbox" aria-label="Open issues"></ul>
+                        <p class="message" id="issueStatus" role="status"></p>
+                    </div>
+                </div>
+                <div class="field" id="issueNumberField" hidden>
+                    <label for="issueNumber">GitHub issue number</label>
+                    <input id="issueNumber" name="issueNumber" type="number" inputmode="numeric" min="1" step="1" aria-describedby="issueHint" disabled required>
+                    <p class="message" id="issueHint">The list of issues could not be loaded. Find the number under <a id="issuesLink" target="_blank" rel="noopener">open issues on GitHub</a>.</p>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="pages">Number of pages</label>
+                        <input id="pages" name="pages" type="number" inputmode="numeric" min="1" max="100000" step="1" required>
+                    </div>
+                    <div class="field">
+                        <label for="amount">Total amount (<span id="currency"></span>)</label>
+                        <input id="amount" name="amount" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="description">Description <span class="optional">(optional)</span></label>
+                    <textarea id="description" name="description" dir="auto" maxlength="1000"></textarea>
+                </div>
+                <button class="primary" id="submitButton">Submit request</button>
+                <button class="secondary" id="cancelEditButton" type="button" hidden>Cancel editing</button>
+                <p class="message" id="formMessage" role="status"></p>
+            </form>
+            </div>
+
+            <h2 id="ownTitle" tabindex="-1">Your requests</h2>
+            <p class="subtitle">You can edit or remove a request until it is approved.</p>
+            <div class="card">
+                <p class="message" id="ownMessage" role="status">Loading requests…</p>
+                <table class="own" id="ownTable" hidden>
+                    <thead>
+                        <tr>
+                            <th scope="col">GitHub issue</th>
+                            <th scope="col" class="numeric">Pages</th>
+                            <th scope="col" class="numeric">Amount</th>
+                            <th scope="col">Submitted</th>
+                            <th scope="col">Status</th>
+                            <th scope="col"><span class="hidden-label">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ownRequests"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="loginView" class="narrow" hidden>
+            <h1>Admin</h1>
+            <p class="subtitle">Sign in to see and process payment requests.</p>
+            <form id="loginForm" class="card">
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input id="email" type="email" autocomplete="username" required>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input id="password" type="password" autocomplete="current-password" required>
+                </div>
+                <button class="primary" id="loginButton">Sign in</button>
+                <p class="message" id="loginMessage" role="status"></p>
+            </form>
+        </section>
+
+        <section id="adminView" hidden>
+            <div class="admin-head">
+                <div>
+                    <h1 id="adminTitle" tabindex="-1">Payment requests</h1>
+                    <p class="subtitle">Approve a request, pay it, then mark it as done.</p>
+                </div>
+                <button class="secondary" id="logoutButton" type="button">Sign out</button>
+            </div>
+            <div class="criteria" role="group" aria-label="Filter requests">
+                <div class="field">
+                    <label for="filterUser">User</label>
+                    <select id="filterUser"></select>
+                </div>
+                <div class="field">
+                    <label for="filterIssue">GitHub issue</label>
+                    <select id="filterIssue"></select>
+                </div>
+                <div class="field">
+                    <label for="filterFrom">Submitted from</label>
+                    <input id="filterFrom" type="date">
+                </div>
+                <div class="field">
+                    <label for="filterTo">Submitted until</label>
+                    <input id="filterTo" type="date">
+                </div>
+                <button class="link" id="clearFilters" type="button" hidden>Clear filters</button>
+            </div>
+            <div class="filters" id="filters" role="group" aria-label="Filter by status"></div>
+            <div class="card">
+                <p class="message" id="listMessage" role="status">Loading requests…</p>
+                <ul class="requests" id="requests"></ul>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script type="module" src="page.js"></script>
+</body>
+</html>

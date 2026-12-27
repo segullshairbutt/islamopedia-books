@@ -1,0 +1,33 @@
+name: Billing tests
+'on':
+  pull_request:
+    paths:
+      - 'static/billing/**'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'tests/billing/**'
+      - '.github/workflows/billing-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tests/billing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/billing/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Unit and page tests
+        run: npm test
+      - name: Firestore rules tests
+        run: npm run test:rules

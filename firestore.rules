@@ -4,7 +4,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // The admin account in Firebase Authentication, signed in with its password.
-    // The uid must match static/billing.html; see docs/billing.md.
+    // The uid must match static/billing/logic.js; see docs/billing.md.
     function isAdmin() {
       return request.auth != null
         && request.auth.uid == 'hBKtfLzuPNSycl0eZnvtFy6tVsP2'
