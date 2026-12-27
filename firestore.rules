@@ -1,0 +1,49 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The admin account in Firebase Authentication, signed in with its password.
+    // The uid must match static/billing.html; see docs/billing.md.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == 'hBKtfLzuPNSycl0eZnvtFy6tVsP2'
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
+    // Anyone can register a password account through the Firebase API, so only
+    // Google accounts count as requesters.
+    function isRequester() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function isValidRequest(data) {
+      return data.keys().hasOnly(['uid', 'email', 'name', 'book', 'issue', 'pages', 'amount', 'description', 'status', 'createdAt'])
+        && data.uid == request.auth.uid
+        && data.email == request.auth.token.email
+        && isText(data.name, 1, 100)
+        && isText(data.book, 1, 200)
+        && data.issue is int && data.issue >= 1
+        && data.pages is int && data.pages >= 1 && data.pages <= 100000
+        && data.amount is number && data.amount > 0 && data.amount <= 1000000000
+        && isText(data.description, 0, 1000)
+        && data.status == 'pending'
+        && data.createdAt == request.time;
+    }
+
+    // Google users may submit requests; only the admin may see or process them.
+    match /paymentRequests/{requestId} {
+      allow create: if isRequester() && isValidRequest(request.resource.data);
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'approvedAt', 'paidAt'])
+        && request.resource.data.status in ['pending', 'approved', 'done'];
+    }
+  }
+}
