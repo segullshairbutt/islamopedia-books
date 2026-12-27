@@ -37,3 +37,17 @@ A new PR should be created against the work's small unit (as much as possible). 
       5. All popular Ahl-e-Sunnah Imams (Writers of Sihah Sitah) R
       6. Khulafa-e-Rashideen (Hazrat Abu Bakar, Hazrat Umar, Hanzrat Usman and Hazrat Ali) R.A
       7. Prophet PBUH (The reason to keep it last on the list is that we already have a lot of content online, but for the above points we have almost nothing)
+
+## Requesting a payment
+
+Contributors request the payment for their work on the [billing page](https://islamopedia-books.web.app/billing/).
+
+**[Watch the video guide](https://islamopedia-books.web.app/billing/billing-compressed.mov)** (2 minutes)
+
+1. On the [main page](https://islamopedia-books.web.app), select **Request a Payment** and sign in with your Google account.
+2. Search for the GitHub issue you worked on, by number or title.
+3. Enter the number of pages and the total amount, and add a description if it helps.
+4. Select **Submit request**. The request appears under **Your requests**.
+5. Follow the status there: **Waiting for approval**, **Approved**, then **Done** once it is paid. You can edit or remove a request until it is approved.
+
+The setup and the tests of the page are described in [docs/billing.md](./docs/billing.md).
