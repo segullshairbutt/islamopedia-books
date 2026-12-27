@@ -2,7 +2,7 @@
 
 The page in `static/billing/` is served at <https://islamopedia-books.web.app/billing/>.
 
-The [video guide](https://islamopedia-books.web.app/billing/guide.mp4) shows how to create a request and how its status changes. The file is `static/billing/guide.mp4`.
+The [video guide](./billing-guide.mp4) shows how to create a request and how its status changes. It is kept in `docs/` and not in `static/`, so that it is not deployed and does not use the Firebase download quota.
 
 - **Requesters** sign in with Google and submit requests. They see a table of their own requests and can edit or remove a request until it is approved. Each request stores their Google account email.
 - **The admin** opens `/billing/#admin`, signs in with email and password, approves requests and marks them as done after paying. The list can be filtered by status, user, issue and submission date; users and issues are searchable.
