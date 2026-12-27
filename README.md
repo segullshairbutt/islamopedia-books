@@ -42,7 +42,7 @@ A new PR should be created against the work's small unit (as much as possible). 
 
 Contributors request the payment for their work on the [billing page](https://islamopedia-books.web.app/billing/).
 
-**[Watch the video guide](./docs/billing-guide.mp4)** (2 minutes)
+**[Watch the video guide](https://islamopedia-books.web.app/billing/guide.mp4)** (2 minutes)
 
 1. On the [main page](https://islamopedia-books.web.app), select **Request a Payment** and sign in with your Google account.
 2. Search for the GitHub issue you worked on, by number or title.
