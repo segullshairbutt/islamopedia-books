@@ -1,0 +1,12 @@
+# Settings for the secret check, see .github/workflows/secret-check.yml.
+[extend]
+useDefault = true
+
+# The uid of the billing admin is public by design: it is also in the page code.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''^firestore\.rules$''']
+regexTarget = "line"
+regexes = ['''request\.auth\.uid == ''']
